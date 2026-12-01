@@ -1,0 +1,255 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidFarmConfig(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.provisionedCapacity is int && data.provisionedCapacity >= 1 && data.provisionedCapacity <= 10000 &&
+             data.workerEndpointUrl is string && data.workerEndpointUrl.size() <= 500 &&
+             data.activeCountryCode is string && data.activeCountryCode.size() >= 2 && data.activeCountryCode.size() <= 10 &&
+             data.languageTag is string && data.languageTag.size() >= 2 && data.languageTag.size() <= 20 &&
+             data.timezoneId is string && data.timezoneId.size() >= 2 && data.timezoneId.size() <= 60 &&
+             data.simulationDemoMode is bool &&
+             data.darkThemeEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCountryProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+             data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 60 &&
+             data.languageTag is string && data.languageTag.size() >= 2 && data.languageTag.size() <= 20 &&
+             data.timezoneId is string && data.timezoneId.size() >= 2 && data.timezoneId.size() <= 60 &&
+             data.viewportWidthDp is int && data.viewportWidthDp >= 240 && data.viewportWidthDp <= 1920 &&
+             data.regionNotes is string && data.regionNotes.size() <= 300 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTestAccount(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+             data.loginStatus in ['ACTIVE', 'EXPIRED', 'SIGNED_OUT', 'PENDING'] &&
+             data.sessionExpiresAtEpochMs is int && data.sessionExpiresAtEpochMs >= 0 &&
+             data.hasStoredSecret is bool &&
+             data.keyAlias is string && data.keyAlias.size() >= 1 && data.keyAlias.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTestReport(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.deviceId is string && data.deviceId.size() >= 1 && data.deviceId.size() <= 64 &&
+             data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40 &&
+             data.testUrl is string && data.testUrl.size() >= 1 && data.testUrl.size() <= 1000 &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+             data.status in ['SUCCESS', 'FAILED', 'RUNNING', 'PAUSED', 'STOPPED'] &&
+             data.startedAtEpochMs is int && data.startedAtEpochMs >= 0 &&
+             data.completedAtEpochMs is int && data.completedAtEpochMs >= 0 &&
+             data.loadingTimeMs is int && data.loadingTimeMs >= 0 &&
+             data.httpStatusCode is int && data.httpStatusCode >= 0 && data.httpStatusCode <= 999 &&
+             data.responsivePassed is bool &&
+             data.brokenLinksCount is int && data.brokenLinksCount >= 0 &&
+             data.errorDetails is string && data.errorDetails.size() <= 1000 &&
+             data.screenshotFileName is string && data.screenshotFileName.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAiCommandRecord(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.promptText is string && data.promptText.size() >= 1 && data.promptText.size() <= 1000 &&
+             data.inputSource in ['TEXT', 'VOICE'] &&
+             data.interpretedAction is string && data.interpretedAction.size() >= 1 && data.interpretedAction.size() <= 100 &&
+             data.targetUrl is string && data.targetUrl.size() <= 1000 &&
+             data.targetDeviceScope is string && data.targetDeviceScope.size() <= 100 &&
+             data.requiresConfirmation is bool &&
+             data.executionStatus in ['PENDING_CONFIRM', 'EXECUTING', 'COMPLETED', 'CANCELLED', 'ERROR'] &&
+             data.agentSummary is string && data.agentSummary.size() <= 2000 &&
+             data.errorMessage is string && data.errorMessage.size() <= 500 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      match /farmConfigs/{configId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(configId);
+        allow create: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'provisionedCapacity', 'workerEndpointUrl',
+                           'activeCountryCode', 'languageTag', 'timezoneId',
+                           'simulationDemoMode', 'darkThemeEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'provisionedCapacity', 'workerEndpointUrl',
+                           'activeCountryCode', 'languageTag', 'timezoneId',
+                           'simulationDemoMode', 'darkThemeEnabled', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidFarmConfig(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(configId) &&
+                         isValidFarmConfig(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'provisionedCapacity', 'workerEndpointUrl', 'activeCountryCode',
+                           'languageTag', 'timezoneId', 'simulationDemoMode',
+                           'darkThemeEnabled', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(configId);
+      }
+
+      match /countryProfiles/{profileId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(profileId);
+        allow create: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'countryCode', 'countryName', 'languageTag',
+                           'timezoneId', 'viewportWidthDp', 'regionNotes', 'active',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'countryCode', 'countryName', 'languageTag',
+                           'timezoneId', 'viewportWidthDp', 'regionNotes', 'active',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCountryProfile(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(profileId) &&
+                         isValidCountryProfile(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'countryCode', 'countryName', 'languageTag', 'timezoneId',
+                           'viewportWidthDp', 'regionNotes', 'active', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(profileId);
+      }
+
+      match /testAccounts/{accountId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(accountId);
+        allow create: if isOwner(userId) &&
+                         isValidId(accountId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'label', 'email', 'platform', 'loginStatus',
+                           'sessionExpiresAtEpochMs', 'hasStoredSecret', 'keyAlias',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'label', 'email', 'platform', 'loginStatus',
+                           'sessionExpiresAtEpochMs', 'hasStoredSecret', 'keyAlias',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTestAccount(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(accountId) &&
+                         isValidTestAccount(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'label', 'platform', 'loginStatus',
+                           'sessionExpiresAtEpochMs', 'hasStoredSecret', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(accountId);
+      }
+
+      match /testReports/{reportId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow create: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'deviceId', 'platform', 'testUrl', 'countryCode',
+                           'status', 'startedAtEpochMs', 'completedAtEpochMs',
+                           'loadingTimeMs', 'httpStatusCode', 'responsivePassed',
+                           'brokenLinksCount', 'errorDetails', 'screenshotFileName',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'deviceId', 'platform', 'testUrl', 'countryCode',
+                           'status', 'startedAtEpochMs', 'completedAtEpochMs',
+                           'loadingTimeMs', 'httpStatusCode', 'responsivePassed',
+                           'brokenLinksCount', 'errorDetails', 'screenshotFileName',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTestReport(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(reportId) &&
+                         isValidTestReport(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         !(existing().status in ['SUCCESS', 'FAILED']) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'completedAtEpochMs', 'loadingTimeMs',
+                           'httpStatusCode', 'responsivePassed', 'brokenLinksCount',
+                           'errorDetails', 'screenshotFileName', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      match /aiCommands/{commandId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(commandId);
+        allow create: if isOwner(userId) &&
+                         isValidId(commandId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'promptText', 'inputSource', 'interpretedAction',
+                           'targetUrl', 'targetDeviceScope', 'requiresConfirmation',
+                           'executionStatus', 'agentSummary', 'errorMessage',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'promptText', 'inputSource', 'interpretedAction',
+                           'targetUrl', 'targetDeviceScope', 'requiresConfirmation',
+                           'executionStatus', 'agentSummary', 'errorMessage',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAiCommandRecord(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(commandId) &&
+                         isValidAiCommandRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         !(existing().executionStatus in ['COMPLETED', 'CANCELLED']) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'executionStatus', 'agentSummary', 'errorMessage', 'updatedAt'
+                         ]);
+        allow delete: if isOwner(userId) && isValidId(commandId);
+      }
+    }
+  }
+}

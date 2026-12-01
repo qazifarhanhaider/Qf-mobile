@@ -1,0 +1,6 @@
+{
+  "name": "QF Cloud",
+  "description": "AI Android Device Farm & Browser Compatibility Testing Console",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

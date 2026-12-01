@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "FarmConfig": {
+      "title": "FarmConfig",
+      "description": "User-scoped configuration for QF Cloud device capacity, remote worker endpoint, active region, and theme.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "provisionedCapacity": { "type": "integer", "description": "Configured device capacity slots (1..10000)." },
+        "workerEndpointUrl": { "type": "string", "description": "Optional remote worker controller API URL." },
+        "activeCountryCode": { "type": "string", "description": "Active country code for test sessions." },
+        "languageTag": { "type": "string", "description": "Active BCP-47 language tag." },
+        "timezoneId": { "type": "string", "description": "Active IANA timezone ID." },
+        "simulationDemoMode": { "type": "boolean", "description": "Explicitly labeled simulation preview toggle." },
+        "darkThemeEnabled": { "type": "boolean", "description": "Futuristic dark theme preference." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "userId",
+        "provisionedCapacity",
+        "workerEndpointUrl",
+        "activeCountryCode",
+        "languageTag",
+        "timezoneId",
+        "simulationDemoMode",
+        "darkThemeEnabled",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CountryProfile": {
+      "title": "CountryProfile",
+      "description": "Configurable regional testing profile (language, timezone, viewport).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "countryName": { "type": "string" },
+        "languageTag": { "type": "string" },
+        "timezoneId": { "type": "string" },
+        "viewportWidthDp": { "type": "integer" },
+        "regionNotes": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "countryCode",
+        "countryName",
+        "languageTag",
+        "timezoneId",
+        "viewportWidthDp",
+        "regionNotes",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TestAccount": {
+      "title": "TestAccount",
+      "description": "Authorized test account metadata; secrets stay encrypted locally in Android Keystore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "email": { "type": "string" },
+        "platform": { "type": "string" },
+        "loginStatus": { "type": "string", "enum": ["ACTIVE", "EXPIRED", "SIGNED_OUT", "PENDING"] },
+        "sessionExpiresAtEpochMs": { "type": "integer" },
+        "hasStoredSecret": { "type": "boolean" },
+        "keyAlias": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "label",
+        "email",
+        "platform",
+        "loginStatus",
+        "sessionExpiresAtEpochMs",
+        "hasStoredSecret",
+        "keyAlias",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TestReport": {
+      "title": "TestReport",
+      "description": "Browser and device compatibility test execution report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "deviceId": { "type": "string" },
+        "platform": { "type": "string" },
+        "testUrl": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUCCESS", "FAILED", "RUNNING", "PAUSED", "STOPPED"] },
+        "startedAtEpochMs": { "type": "integer" },
+        "completedAtEpochMs": { "type": "integer" },
+        "loadingTimeMs": { "type": "integer" },
+        "httpStatusCode": { "type": "integer" },
+        "responsivePassed": { "type": "boolean" },
+        "brokenLinksCount": { "type": "integer" },
+        "errorDetails": { "type": "string" },
+        "screenshotFileName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "deviceId",
+        "platform",
+        "testUrl",
+        "countryCode",
+        "status",
+        "startedAtEpochMs",
+        "completedAtEpochMs",
+        "loadingTimeMs",
+        "httpStatusCode",
+        "responsivePassed",
+        "brokenLinksCount",
+        "errorDetails",
+        "screenshotFileName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiCommandRecord": {
+      "title": "AiCommandRecord",
+      "description": "QF AI Agent natural language or voice command history and execution record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "promptText": { "type": "string" },
+        "inputSource": { "type": "string", "enum": ["TEXT", "VOICE"] },
+        "interpretedAction": { "type": "string" },
+        "targetUrl": { "type": "string" },
+        "targetDeviceScope": { "type": "string" },
+        "requiresConfirmation": { "type": "boolean" },
+        "executionStatus": { "type": "string", "enum": ["PENDING_CONFIRM", "EXECUTING", "COMPLETED", "CANCELLED", "ERROR"] },
+        "agentSummary": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "promptText",
+        "inputSource",
+        "interpretedAction",
+        "targetUrl",
+        "targetDeviceScope",
+        "requiresConfirmation",
+        "executionStatus",
+        "agentSummary",
+        "errorMessage",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/farmConfigs/{configId}": {
+      "schema": { "$ref": "#/entities/FarmConfig" },
+      "description": "User-scoped device farm settings document."
+    },
+    "/users/{userId}/countryProfiles/{profileId}": {
+      "schema": { "$ref": "#/entities/CountryProfile" },
+      "description": "User-scoped regional device country profiles."
+    },
+    "/users/{userId}/testAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/TestAccount" },
+      "description": "User-scoped authorized test account metadata."
+    },
+    "/users/{userId}/testReports/{reportId}": {
+      "schema": { "$ref": "#/entities/TestReport" },
+      "description": "User-scoped compatibility test reports."
+    },
+    "/users/{userId}/aiCommands/{commandId}": {
+      "schema": { "$ref": "#/entities/AiCommandRecord" },
+      "description": "User-scoped QF AI Agent command logs."
+    }
+  }
+}
